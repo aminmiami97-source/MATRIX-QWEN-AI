@@ -37,7 +37,7 @@ async function loadModel(){
   if(modelPromise){showLoadingScreen();return modelPromise;}
   showLoadingScreen();
   $("loaderHeading").textContent="Preparing Qwen";
-  $("loaderCopy").textContent="Connecting to the browser AI engine and checking WebGPU support.";
+  $("loaderCopy").textContent="Connecting to the local AI engine and checking WebGPU support.";
   setLoadingProgress("Preparing local AI engine",null,"The model package is approximately 290 MB. Closing this panel does not stop the download.");
   $("loadBtn").disabled=false;$("loadBtn").textContent="Show download";setStatus("Loading model",false);
   modelPromise=(async()=>{
@@ -68,7 +68,7 @@ async function loadModel(){
           if(attempt===2)throw lastError;
         }
       }
-      setLoadingProgress("Model ready",100,"Qwen has loaded successfully. This browser may reuse the cached model on your next visit.");
+      setLoadingProgress("Model ready",100,"Qwen has loaded successfully. MATRIX LLM can reuse the locally cached model on your next session.");
       $("loaderHeading").textContent="MATRIX is ready";
       $("loaderCopy").textContent="Your Qwen model is loaded and ready to chat. Your conversations stay on this PC.";
       $("continueBtn").hidden=false;
