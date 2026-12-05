@@ -36,3 +36,38 @@ jobs:
     steps:
       - name: Publish website
         uses: actions/deploy-pages@v4
+
+  build-windows-desktop:
+    name: Build MATRIX LLM Windows installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Windows app icons
+        working-directory: desktop
+        run: npx tauri icon src-tauri/icons/app-icon.svg
+
+      - name: Build Windows NSIS installer
+        working-directory: desktop
+        run: npm run tauri -- build --bundles nsis
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MATRIX-LLM-Windows-Installer
+          path: desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30
