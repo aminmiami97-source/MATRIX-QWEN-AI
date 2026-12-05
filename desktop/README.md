@@ -1,34 +1,40 @@
 # MATRIX LLM — Windows Desktop
 
-MATRIX LLM is a Windows desktop chat app that runs Qwen locally on the device. It is packaged with Tauri 2 and uses WebLLM for local inference.
+MATRIX LLM is a local Windows AI chat application. It uses Tauri 2 for the desktop shell and WebLLM for on-device inference with Qwen2.5-0.5B-Instruct.
 
-## Alpha build
+## Version 0.1.1 — loader reliability and UI refresh
 
-- Product name: MATRIX LLM
-- Initial version: 0.1.0
-- Default model: Qwen2.5-0.5B-Instruct, 4-bit MLC
-- Approximate first model download: 290 MB (model and runtime downloads may vary)
-- Runtime: WebLLM
-- Installer: Windows NSIS setup executable
-- Model prompts are processed locally; there is no MATRIX inference API key or hosted inference route.
+- Rebuilt the desktop interface with a MATRIX black / graphite / violet visual system.
+- Replaced the static-looking loading state with real model-transfer byte monitoring.
+- Added a Hugging Face model-host connectivity check before starting the full model setup.
+- Added a no-progress timeout so setup cannot remain in an endless loading state.
+- Added an explicit Cancel setup action. The loading panel's close button only hides the panel.
+- Uses the WebLLM `MLCEngine` class directly so an in-progress load can be unloaded when cancelled or timed out.
+- Keeps local IndexedDB caching and Qwen2.5-0.5B-Instruct (4-bit MLC).
 
 ## First launch
 
 1. Install and open MATRIX LLM.
-2. Press **Load Qwen**.
-3. The app downloads the model assets from Hugging Face and caches them locally.
-4. When the model status reads **Model ready**, start chatting.
+2. Select **Load model**.
+3. MATRIX checks WebGPU and connectivity to the public model files.
+4. The progress panel reports actual bytes received from Hugging Face when the runtime's downloads are visible to the app.
+5. When the model is ready, select **Open MATRIX LLM** and start chatting.
 
-An internet connection is required for the first model download. After the required assets have been cached, generation runs locally. Clearing Windows app data may require downloading the model again.
+The first model download is approximately 290 MB. It is not bundled into the installer. An internet connection is required for the initial download; later launches can reuse cached files.
+
+## Troubleshooting
+
+- **No model data starts:** check that the PC can reach Hugging Face and its file-download host.
+- **WebGPU unavailable:** update Windows, Microsoft Edge WebView2, and the graphics driver. The app does not silently switch to cloud inference.
+- **Setup becomes idle:** after two minutes without model or runtime activity, MATRIX stops the attempt and displays a retryable error instead of leaving the loading animation running forever.
+- **Cancel setup:** stops the current load attempt and returns to the chat screen. Closing the loading panel only hides it; it does not cancel the download.
 
 ## Requirements
 
-- Windows 10 or Windows 11 with the Microsoft WebView2 Runtime.
-- A compatible graphics adapter and driver exposing WebGPU.
-- Internet access for the initial model download.
-- Enough free memory for the model, runtime, and context window.
-
-MATRIX LLM checks WebGPU availability before loading the model and displays an actionable error when it is unavailable. This initial release does not silently switch to a hosted service or CPU inference.
+- Windows 10 or Windows 11 with Microsoft WebView2 Runtime.
+- A compatible WebGPU graphics adapter and driver.
+- Internet access for the first model download.
+- Enough available GPU memory for the Qwen2.5 0.5B model. WebLLM's model catalogue estimates about 945 MB of VRAM for this build.
 
 ## Build locally
 
@@ -47,19 +53,14 @@ Create a Windows installer:
 npm run tauri -- build --bundles nsis
 ```
 
-The installer is created in `src-tauri/target/release/bundle/nsis/`.
+## GitHub Actions
 
-## GitHub publishing
+The workflow `.github/workflows/deploy.yml` builds the static website and a Windows NSIS installer when changes are pushed to `main`. The installer is uploaded as the `MATRIX-LLM-Windows-Installer` workflow artifact.
 
-The workflow at `.github/workflows/matrix-llm-windows.yml` supports two paths:
-
-- **Actions → MATRIX LLM Windows → Run workflow** builds a preview installer artifact.
-- Pushing a tag such as `matrix-llm-v0.1.0-alpha.1` builds the installer and creates a draft prerelease with the installer attached.
-
-The model weights are intentionally excluded from the installer so users do not have to download a large installer before setup.
+Tagged prereleases can be built through `.github/workflows/matrix-llm-windows.yml` by pushing a tag beginning with `matrix-llm-v`.
 
 ## Privacy and licensing
 
-Chat history is stored locally in the app's WebView storage. Prompts are sent to the model running on the user's device. Model files are downloaded from Hugging Face.
+Prompts are passed to the model running locally on the PC. Chat history is stored in the app's local WebView storage. Model files are fetched from Hugging Face. No MATRIX inference API key or hosted chat endpoint is used.
 
-The app code uses Tauri and WebLLM. The Qwen model is distributed separately by its upstream publisher; review the upstream model's license and notices before redistributing model files.
+The Qwen model and WebLLM have their own upstream licensing terms; review those notices before redistributing model files.
