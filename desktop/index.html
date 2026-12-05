@@ -1,52 +1,128 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090e">
-<meta name="description" content="MATRIX LLM — local Windows desktop AI assistant powered by Qwen.">
-<title>MATRIX LLM</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/src/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090910">
+  <meta name="description" content="MATRIX LLM — a private, local AI assistant for Windows.">
+  <title>MATRIX LLM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-<div class="app">
-<aside class="sidebar" id="sidebar">
-  <div class="brand"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v9"/></svg></div><div><div class="brand-name">MATRIX</div><div class="brand-sub">QWEN AI</div></div></div>
-  <button class="new-chat" id="newChat">＋　New chat</button><div class="label">YOUR CHATS</div><div class="chat-list" id="chatList"></div>
-  <div class="local-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Prompts are processed locally on this PC. Model files are downloaded from Hugging Face.</span></div>
-</aside>
-<div class="overlay" id="overlay"></div>
-<main class="main">
-<header class="topbar"><div class="top-left"><button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button><div><div class="model-name">Qwen2.5 · 0.5B Instruct</div><div class="model-meta">WebGPU · 4-bit MLC · ~290 MB download</div></div></div><div class="top-left"><div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Model not loaded</span></div><button class="load-btn" id="loadBtn">Load Qwen · ~290 MB</button></div></header>
-<section class="content">
-  <div class="welcome" id="welcome"><div class="hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 2.8 2.2 7 7 2.2-7 2.2-2.2 7-2.2-7L2.8 12l7-2.2z"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7z"/></svg></div><h1>Meet <span class="gradient">MATRIX LLM</span></h1><p class="welcome-copy">A lightweight AI assistant powered by Qwen, running locally on your Windows PC. Load the model, then start chatting.</p>
-    <div class="suggestions"><button class="suggestion" data-prompt="Explain how artificial intelligence works in simple terms."><strong>Learn something</strong>Explain how AI works in simple terms</button><button class="suggestion" data-prompt="Help me plan a small website project from start to finish."><strong>Plan a project</strong>Break a project into clear steps</button><button class="suggestion" data-prompt="Write a simple JavaScript function and explain how it works."><strong>Write some code</strong>Create and explain a JavaScript function</button><button class="suggestion" data-prompt="Give me five creative ideas for a small game."><strong>Get creative</strong>Think of ideas for a browser game</button></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M6 24V8h4l6 9 6-9h4v16h-4V14l-6 8-6-8v10H6Z" fill="currentColor"/><path d="M25.5 5.5h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <div class="brand-copy"><span class="brand-name">MATRIX</span><span class="brand-edition">LLM <i>DESKTOP</i></span></div>
+        <span class="alpha-pill">ALPHA</span>
+      </div>
+
+      <button class="new-chat" id="newChat"><span class="plus-icon">＋</span><span>New conversation</span><kbd>Ctrl K</kbd></button>
+
+      <div class="side-heading"><span>WORKSPACE</span></div>
+      <button class="side-link active" type="button"><span class="side-link-icon">◈</span><span>Assistant</span><span class="side-link-indicator"></span></button>
+      <div class="side-heading recent-heading"><span>RECENT CHATS</span></div>
+      <div class="chat-list" id="chatList"></div>
+
+      <div class="sidebar-footer">
+        <div class="local-card">
+          <span class="local-pulse"></span>
+          <div><strong>Private by design</strong><small>Prompts stay on this device</small></div>
+          <span class="local-lock">⌑</span>
+        </div>
+        <div class="footer-meta"><span>MATRIX LABS</span><span>v0.1.1 ALPHA</span></div>
+      </div>
+    </aside>
+
+    <div class="mobile-scrim" id="overlay"></div>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu" id="menuBtn" type="button" aria-label="Open sidebar"><span></span><span></span></button>
+          <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong>Assistant</strong></div>
+        </div>
+        <div class="topbar-right">
+          <div class="model-chip"><span class="model-chip-icon">✳</span><span><strong>Qwen2.5</strong><small>0.5B · 4-bit</small></span><span class="chip-caret">⌄</span></div>
+          <div class="status-chip" id="statusChip"><span class="status-dot" id="statusDot"></span><span id="statusText">Model not loaded</span></div>
+          <button class="load-btn" id="loadBtn" type="button"><span>Load model</span><span class="load-arrow">↗</span></button>
+        </div>
+      </header>
+
+      <section class="content-area">
+        <div class="welcome" id="welcome">
+          <div class="welcome-eyebrow"><span class="eyebrow-star">✳</span> YOUR PRIVATE AI WORKSPACE</div>
+          <div class="welcome-orb" aria-hidden="true">
+            <div class="orb-ring ring-one"></div><div class="orb-ring ring-two"></div>
+            <div class="orb-core"><svg viewBox="0 0 48 48" fill="none"><path d="M12 35V13h5l7 10 7-10h5v22h-5V21l-7 10-7-10v14h-5Z" fill="currentColor"/></svg></div>
+            <span class="orb-spark spark-one"></span><span class="orb-spark spark-two"></span><span class="orb-spark spark-three"></span>
+          </div>
+          <h1>Think locally.<br><span>Go beyond.</span></h1>
+          <p class="welcome-copy">Meet MATRIX LLM, your personal AI running directly on this PC. No API keys. No cloud chat service. Just you and your model.</p>
+          <div class="welcome-model"><span class="welcome-model-dot"></span><span>READY WHEN YOU ARE</span><b>QWEN 0.5B</b></div>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Explain how artificial intelligence works in simple terms."><span class="suggestion-icon icon-learn">✧</span><span><strong>Learn something</strong><small>Explain a complex idea simply</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Help me plan a small software project from start to finish."><span class="suggestion-icon icon-plan">⌘</span><span><strong>Plan a project</strong><small>Turn an idea into clear steps</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Write a JavaScript function that checks whether a number is prime, then explain it."><span class="suggestion-icon icon-code">{ }</span><span><strong>Write some code</strong><small>Build and explain a solution</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Give me five original ideas for a small indie game."><span class="suggestion-icon icon-create">✳</span><span><strong>Get creative</strong><small>Explore new possibilities</small></span><span class="suggestion-arrow">↗</span></button>
+          </div>
+          <div class="welcome-footnote"><span class="footnote-lock">⌑</span> Runs locally on your hardware · First launch requires a model download</div>
+        </div>
+
+        <div class="conversation" id="conversation" aria-live="polite"></div>
+
+        <div class="composer-dock">
+          <div class="composer">
+            <textarea id="promptInput" rows="1" placeholder="Message MATRIX LLM..." aria-label="Message MATRIX LLM"></textarea>
+            <div class="composer-toolbar">
+              <div class="composer-context"><span class="composer-context-dot"></span><span>LOCAL SESSION</span><span class="toolbar-divider"></span><span>ENTER TO SEND</span></div>
+              <div class="composer-actions"><span class="composer-shortcut">SHIFT + ENTER FOR NEW LINE</span><button class="send" id="sendBtn" type="button" aria-label="Send message" disabled><svg viewBox="0 0 24 24" fill="none"><path d="M5 12 19 5l-5 14-3-6-6-1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11 13 8-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+            </div>
+          </div>
+          <div class="composer-disclaimer">MATRIX LLM can make mistakes. Verify important information.</div>
+        </div>
+      </section>
+    </main>
   </div>
-  <div class="conversation" id="conversation"></div>
-  <div class="composer-wrap"><div class="composer"><textarea id="promptInput" rows="1" placeholder="Message MATRIX LLM…" aria-label="Message MATRIX LLM"></textarea><div class="composer-bottom"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="send" id="sendBtn" aria-label="Send message" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 14-7-5 14-3-6zM11 13l8-8"/></svg></button></div></div><div class="footnote">AI can make mistakes. Check important information.</div></div>
-</section>
-</main>
-</div>
 
-<div class="loader-screen" id="loaderScreen" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="loaderHeading">
-  <div class="loader-card">
-    <button class="loader-close" id="closeLoaderBtn" type="button" aria-label="Close model download panel" title="Close panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-    <div class="loader-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v9"/></svg></div>
-    <div class="loader-kicker">MATRIX LLM · LOCAL AI</div>
-    <h2 class="loader-heading" id="loaderHeading">Preparing Qwen</h2>
-    <p class="loader-copy" id="loaderCopy">Your AI model runs directly on this Windows PC. The first load downloads the model; later sessions can reuse the local model cache.</p>
-    <div class="loader-model"><div><strong>Qwen2.5 · 0.5B Instruct</strong><span>4-bit MLC · WebGPU acceleration</span></div><div class="loader-size">~290 MB</div></div>
-    <div class="loader-track indeterminate" id="progressTrack"><div class="loader-fill" id="progressBar"></div></div>
-    <div class="loader-status-row"><span id="progressLabel">Waiting to start</span><span id="percentLabel">Preparing</span></div>
-    <p class="loader-detail" id="loaderDetail">Keep MATRIX LLM open while the model downloads and initializes.</p>
-    <div class="loader-error" id="loaderError"></div>
-    <div class="loader-actions"><button class="loader-action primary" id="continueBtn" hidden>Continue to chat</button><button class="loader-action primary" id="retryBtn" hidden>Try again</button></div>
-    <p class="loader-tip">Runs on your device · No API key · WebGPU required · Model files are downloaded from Hugging Face</p>
+  <div class="loader-screen" id="loaderScreen" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="loaderHeading">
+    <section class="loader-card">
+      <button class="loader-close" id="closeLoaderBtn" type="button" aria-label="Hide loading panel" title="Hide panel">×</button>
+      <div class="loader-brandline"><span class="loader-mini-mark">M</span><span>MATRIX <b>LLM</b></span><i>LOCAL ENGINE</i></div>
+      <div class="loader-visual">
+        <div class="loader-visual-ring ring-a"></div><div class="loader-visual-ring ring-b"></div>
+        <div class="loader-visual-core"><svg viewBox="0 0 32 32" fill="none"><path d="M5 24V8h4l7 9 7-9h4v16h-4V14l-7 9-7-9v10H5Z" fill="currentColor"/></svg></div>
+        <span class="loader-orbit-dot"></span>
+      </div>
+      <div class="loader-kicker">ONE-TIME MODEL SETUP</div>
+      <h2 class="loader-heading" id="loaderHeading">Preparing your AI</h2>
+      <p class="loader-copy" id="loaderCopy">MATRIX is checking your device and connecting to the model host before downloading Qwen.</p>
+
+      <div class="loader-model-row">
+        <div class="loader-model-avatar">Q</div>
+        <div class="loader-model-info"><strong>Qwen2.5 · 0.5B Instruct</strong><span>4-bit MLC quantization · WebGPU</span></div>
+        <div class="loader-model-size">~290 MB</div>
+      </div>
+
+      <div class="loader-progress-heading"><span id="progressLabel">Checking device</span><strong id="percentLabel">Starting</strong></div>
+      <div class="loader-track" id="progressTrack"><div class="loader-fill" id="progressBar"></div></div>
+      <div class="loader-stats"><span><i class="stats-dot"></i><span id="downloadedLabel">0 MB received</span></span><span id="elapsedLabel">00:00 elapsed</span></div>
+      <p class="loader-detail" id="loaderDetail">Checking WebGPU support and available model files.</p>
+      <div class="loader-error" id="loaderError" role="alert"></div>
+      <div class="loader-actions">
+        <button class="loader-action subtle" id="cancelLoadBtn" type="button">Cancel setup</button>
+        <button class="loader-action primary" id="continueBtn" type="button" hidden>Open MATRIX LLM <span>→</span></button>
+        <button class="loader-action primary" id="retryBtn" type="button" hidden>Retry download <span>↻</span></button>
+      </div>
+      <div class="loader-privacy"><span>⌑</span> Your prompts stay on this PC. Model files are fetched from Hugging Face.</div>
+    </section>
   </div>
-</div>
 
-
-<script type="module" src="/src/main.js"></script>
-
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
