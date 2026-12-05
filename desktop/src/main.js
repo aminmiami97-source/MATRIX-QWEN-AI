@@ -1,4 +1,4 @@
-import { MLCEngine, prebuiltAppConfig } from "@mlc-ai/web-llm";
+import { MLCEngine, prebuiltAppConfig, hasModelInCache } from "@mlc-ai/web-llm";
 
 const MODEL_ID = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 const MODEL_REPO = "https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
@@ -116,6 +116,7 @@ function updateLoadingUi(session) {
   if (activeLoad !== session || session.cancelled) return;
 
   const elapsed = Date.now() - session.startedAt;
+  const idle = Date.now() - session.lastActivityAt;
   $("elapsedLabel").textContent = formatElapsed(elapsed) + " elapsed";
   $("downloadedLabel").textContent = formatBytes(session.bytesReceived) + " received";
 
@@ -129,15 +130,15 @@ function updateLoadingUi(session) {
     return;
   }
 
-  if (elapsed < 15000) {
+  if (idle < 15000) {
     $("progressLabel").textContent = session.stage || "Preparing model";
-    $("loaderDetail").textContent = "Connecting to Hugging Face and checking the model files.";
-  } else if (elapsed < 45000) {
-    $("progressLabel").textContent = "Waiting for model server";
-    $("loaderDetail").textContent = "The model host has not started sending data yet. Checking the connection…";
+    $("loaderDetail").textContent = "MATRIX is preparing the local model runtime.";
+  } else if (idle < 45000) {
+    $("progressLabel").textContent = "Waiting for model activity";
+    $("loaderDetail").textContent = "The model runtime has not reported new activity yet. MATRIX is still monitoring the setup.";
   } else {
-    $("progressLabel").textContent = "Connection is taking longer than expected";
-    $("loaderDetail").textContent = "No model bytes have arrived yet. MATRIX will stop this attempt automatically if the connection remains idle.";
+    $("progressLabel").textContent = "No recent model activity";
+    $("loaderDetail").textContent = "MATRIX is waiting for the next model or download update. This attempt will stop automatically if activity does not resume.";
   }
   if (session.enginePercent === null) setProgress(null);
 }
@@ -191,16 +192,11 @@ function installDownloadMonitor() {
 
     const session = activeLoad;
     const contentLength = Number(response.headers.get("content-length")) || 0;
-    const [appStream, monitorStream] = response.body.tee();
+    const monitorResponse = response.clone();
+    const monitorStream = monitorResponse.body;
     session.fileRequests += 1;
     if (contentLength > 0) session.expectedBytes += contentLength;
     session.lastActivityAt = Date.now();
-
-    const monitoredResponse = new Response(appStream, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: new Headers(response.headers)
-    });
 
     void (async () => {
       const reader = monitorStream.getReader();
@@ -222,7 +218,7 @@ function installDownloadMonitor() {
       }
     })();
 
-    return monitoredResponse;
+    return response;
   };
 }
 
@@ -376,8 +372,8 @@ async function loadModel() {
   $("loaderDetail").textContent = "Checking WebGPU support and available model files.";
   $("progressTrack").classList.add("indeterminate");
   $("progressBar").style.width = "32%";
-  $("loadBtn").disabled = true;
-  $("loadBtn").innerHTML = "<span>Loading model…</span><span class=\"load-arrow\">◌</span>";
+  $("loadBtn").disabled = false;
+  $("loadBtn").innerHTML = "<span>View progress</span><span class=\"load-arrow\">◌</span>";
   setStatus("Preparing model", "loading");
 
   const session = {
@@ -413,25 +409,44 @@ async function loadModel() {
         throw new Error("This WebLLM package does not contain the configured Qwen model. Update the app before retrying.");
       }
 
-      session.stage = "Checking model host";
-      session.lastActivityAt = Date.now();
-      $("loaderHeading").textContent = "Checking model connection";
-      $("loaderCopy").textContent = "Testing access to the Qwen model files before starting the full download.";
-      $("progressLabel").textContent = session.stage;
-      $("loaderDetail").textContent = "Contacting Hugging Face. This quick check prevents a stalled model download.";
-      await checkModelHost();
+      const appConfig = { ...prebuiltAppConfig, cacheBackend: "indexeddb" };
+      let modelIsCached = false;
+      try {
+        modelIsCached = await hasModelInCache(MODEL_ID, appConfig);
+      } catch (cacheError) {
+        console.warn("Could not inspect the local model cache; checking the model host instead:", cacheError);
+      }
+
+      if (!modelIsCached) {
+        session.stage = "Checking model host";
+        session.lastActivityAt = Date.now();
+        $("loaderHeading").textContent = "Checking model connection";
+        $("loaderCopy").textContent = "Testing access to the Qwen model files before starting the full download.";
+        $("progressLabel").textContent = session.stage;
+        $("loaderDetail").textContent = "Contacting Hugging Face. This quick check prevents a stalled model download.";
+        await checkModelHost();
+
+        if (session.cancelled) throw new Error("Model setup was cancelled.");
+      } else {
+        session.stage = "Restoring local model";
+        session.lastActivityAt = Date.now();
+        $("loaderHeading").textContent = "Restoring your local model";
+        $("loaderCopy").textContent = "MATRIX found the Qwen model in its local cache. No model download is needed.";
+        $("progressLabel").textContent = session.stage;
+        $("loaderDetail").textContent = "Loading cached Qwen files from this PC.";
+      }
 
       if (session.cancelled) throw new Error("Model setup was cancelled.");
 
-      session.stage = "Starting local engine";
-      session.lastActivityAt = Date.now();
-      $("loaderHeading").textContent = "Loading MATRIX LLM";
-      $("loaderCopy").textContent = "The model host is reachable. MATRIX is now downloading the Qwen files and caching them on this PC.";
-      $("progressLabel").textContent = session.stage;
-      $("loaderDetail").textContent = "Model: Qwen2.5 0.5B Instruct · MLC 4-bit · approximately 290 MB.";
+      if (!modelIsCached) {
+        session.stage = "Starting local download";
+        $("loaderHeading").textContent = "Loading MATRIX LLM";
+        $("loaderCopy").textContent = "The model host is reachable. MATRIX is now downloading the Qwen files and caching them on this PC.";
+        $("progressLabel").textContent = session.stage;
+        $("loaderDetail").textContent = "Model: Qwen2.5 0.5B Instruct · MLC 4-bit · approximately 290 MB.";
+      }
 
       installDownloadMonitor();
-      const appConfig = { ...prebuiltAppConfig, cacheBackend: "indexeddb" };
       const loadingEngine = new MLCEngine({
         appConfig,
         initProgressCallback: onModelProgress
